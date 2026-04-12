@@ -40,7 +40,7 @@ async def process_message(event):
     source_name = event.chat.title if event.chat else "Desconocido"
 
     extracted_cards = extract_cards(text)
-    bin_seen = set()  # Almacena qué BINs ya fueron procesados
+    bin_seen = set()
 
     for card_info in extracted_cards:
         cc = re.sub(r"\D", "", card_info["card"])
@@ -82,37 +82,46 @@ async def process_message(event):
         tz = pytz.timezone('America/Bogota')
         now = datetime.now(tz)
         date = now.strftime("%Y-%m-%d")
-        time = now.strftime("%I:%M:%S %p")
+        time_str = now.strftime("%I:%M:%S %p")
 
         bin_data = await asyncio.get_event_loop().run_in_executor(executor, fetch_bin_data, bin_number)
 
         if bin_data.get('brand', 'Desconocido') == "Desconocido" and \
            bin_data.get('level', 'Desconocido') == "Desconocido" and \
            bin_data.get('type', 'Desconocido') == "Desconocido":
-            print(f"[{date} {time}] ❌ BIN desconocido, tarjeta descartada: {cc} | Origen: {source_name}")
+            print(f"[{date} {time_str}] ❌ BIN desconocido, tarjeta descartada: {cc} | Origen: {source_name}")
             continue
 
-        message = f"""
-<b>#𝐘𝐒𝐏 | 𝐒𝐜𝐫𝐚𝐩𝐩𝐞𝐫 𝐂𝐚𝐫𝐝𝐬 𝐏𝐫𝐞𝐦𝐢𝐮𝐦 [㊗️]</b>
-<b>#𝐁𝐈𝐍{bin_number}</b> <code>[{date}]</code> <code>[{time}]</code>
-- - - - - - - - -
-<a href="https://t.me/PollixUnivers">说</a> <b>𝐂𝐚𝐫𝐝</b> ≠ <code>{cc}|{mes}|{ano}|{cvv}</code>
-<a href="https://t.me/PollixUnivers">说</a> <b>𝐁𝐢𝐧 𝐢𝐧𝐟𝐨</b> ≠ <code>{bin_data.get('brand', 'Desconocido')} - {bin_data.get('level', 'Desconocido')} - {bin_data.get('type', 'Desconocido')}</code>
-- - - - - - - - -
-<a href="https://t.me/PollixUnivers">说</a> <b>𝐁𝐚𝐧𝐤</b> ≠ <code>{bin_data.get('bank', 'Desconocido')}</code>
-<a href="https://t.me/PollixUnivers">说</a> <b>𝐂𝐨𝐮𝐧𝐭𝐫𝐲</b> ≠ <code>{bin_data.get('country_name', 'Desconocido')} {bin_data.get('country_flag', '')}</code>
-- - - - - - - - -
-<a href="https://t.me/PollixUnivers">说</a> <b>𝐄𝐱𝐭𝐫𝐚</b> ≠ <code>{cc[:-4]}xxxx|{mes}|{ano}|rnd</code>
-- - - - - - - - -
-"""
+        country_flag = bin_data.get('country_flag', '')
+        country_name = bin_data.get('country_name', 'Desconocido')
+        brand = f"{bin_data.get('level', 'STANDARD')} - {bin_data.get('type', '')} - {bin_data.get('brand', '')}".upper().strip(" -")
+        bank = bin_data.get('bank', 'Desconocido')
+        batch_id = f"B{bin_number}"
+        extra = f"{cc[:-4]}xxxx|{mes}|{ano}|rnd"
 
-        print(f"[{date} {time}] ✅ Tarjeta enviada: {cc}|{mes}|{ano}|{cvv} | Origen: {source_name}")
+        message = (
+            f"<b>[{country_flag}]</b> 𝙔𝙐𝙎𝙀𝙋𝙀 𝙎𝘾𝙍𝘼𝙋𝙋𝙀𝙍 <b>- [#{batch_id}]</b>\n"
+            f"<b>━━━━━━━━╰☆╮━━━━━━━━</b>\n"
+            f"<b>Card ⤿</b> <code>{cc}|{mes}|{ano}|{cvv}</code>\n"
+            f"<b>Status ⤿ Approved ✅</b>\n"
+            f"<b>Keyword ⤿ Succeeded!</b>\n"
+            f"<b>━━━━━━━━╰☆╮━━━━━━━━</b>\n"
+            f"<b>Country ⤿</b> <code>{country_name}</code> <b>[{country_flag}]</b>\n"
+            f"<b>Brand ⤿</b> <code>{brand}</code>\n"
+            f"<b>Bank ⤿</b> <code>{bank}</code>\n"
+            f"<b>━━━━━━━━╰☆╮━━━━━━━━</b>\n"
+            f"<b>糸 Extrapolated Extra:</b>\n"
+            f"<b>⤿</b> <code>{extra}</code>\n"
+            f"<b>━━━━━━━━╰☆╮━━━━━━━━</b>"
+        )
+
+        print(f"[{date} {time_str}] ✅ Tarjeta enviada: {cc}|{mes}|{ano}|{cvv} | Origen: {source_name}")
 
         buttons = [
-            Button.url("𝐎𝐖𝐍𝐄𝐑", "https://t.me/AboutMePollixUnivers"),
-            Button.url("𝐑𝐄𝐅𝐄𝐒", "https://t.me/+lX5ndHgBOiJlZWVh")
+            Button.url("🔴 Owner", "https://t.me/AboutMePollixUnivers"),
+            Button.url("🟢 Referencias", "https://t.me/+lX5ndHgBOiJlZWVh")
         ]
-        image_url = "https://i.ibb.co/d19BWHy/IMG-20260301-153014-871.jpg"
+        image_url = "https://i.ibb.co/7xw9PBXD/1245176.jpg"
         await send_message(SEND_CHAT, message, buttons=buttons, file=image_url)
 
 # Iniciar el bot
